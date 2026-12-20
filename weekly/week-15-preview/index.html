@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 15: The Playoff Projection</title>
+<style>
+  :root {
+    --ground: #f1f3f6;
+    --panel: #ffffff;
+    --ink: #131a26;
+    --ink-soft: #4a5468;
+    --line: #d4d9e2;
+    --navy: #16233f;
+    --navy-text: #16233f;
+    --gold: #b17d08;
+    --gold-strong: #8f6506;
+    --chip-bg: #e7eaf0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0d1220;
+      --panel: #151c2e;
+      --ink: #e7eaf2;
+      --ink-soft: #9aa4ba;
+      --line: #2a3450;
+      --navy: #16233f;
+      --navy-text: #c3cde4;
+      --gold: #e8b23a;
+      --gold-strong: #f0c05e;
+      --chip-bg: #222d49;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #0d1220;
+    --panel: #151c2e;
+    --ink: #e7eaf2;
+    --ink-soft: #9aa4ba;
+    --line: #2a3450;
+    --navy: #16233f;
+    --navy-text: #c3cde4;
+    --gold: #e8b23a;
+    --gold-strong: #f0c05e;
+    --chip-bg: #222d49;
+  }
+  :root[data-theme="light"] {
+    --ground: #f1f3f6;
+    --panel: #ffffff;
+    --ink: #131a26;
+    --ink-soft: #4a5468;
+    --line: #d4d9e2;
+    --navy: #16233f;
+    --navy-text: #16233f;
+    --gold: #b17d08;
+    --gold-strong: #8f6506;
+    --chip-bg: #e7eaf0;
+  }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: Georgia, 'Times New Roman', serif;
+    line-height: 1.62;
+    margin: 0;
+    padding: 0 20px 80px;
+  }
+  .wrap { max-width: 46rem; margin: 0 auto; }
+
+  .display, h1, h2, h3 {
+    font-family: 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+    font-stretch: condensed;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+  }
+
+  .masthead {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    border-bottom: 3px solid var(--ink);
+    padding: 26px 0 10px;
+  }
+  .masthead .brand {
+    font-family: 'Arial Narrow', Arial, sans-serif;
+    font-weight: 800; text-transform: uppercase; letter-spacing: 0.14em;
+    font-size: 0.85rem;
+  }
+  .masthead .brand em { color: var(--gold); font-style: normal; }
+  .masthead .date {
+    font-family: system-ui, sans-serif; font-size: 0.75rem; color: var(--ink-soft);
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+
+  h1 {
+    font-size: clamp(2.4rem, 7vw, 3.6rem);
+    font-weight: 800;
+    line-height: 1.02;
+    margin: 34px 0 14px;
+    text-wrap: balance;
+  }
+  h1 .kick { color: var(--gold); }
+  .deck {
+    font-size: 1.16rem; color: var(--ink-soft); margin: 0 0 18px;
+    line-height: 1.5; text-wrap: balance;
+  }
+  .byline {
+    font-family: system-ui, sans-serif; font-size: 0.8rem;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft);
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    padding: 9px 0; margin-bottom: 34px;
+  }
+  .byline b { color: var(--gold); }
+
+  p { margin: 0 0 1.15em; }
+
+  h2 {
+    font-size: 1.5rem; font-weight: 800; margin: 44px 0 18px;
+    padding-top: 18px; border-top: 3px solid var(--ink);
+  }
+  h2 .tag { color: var(--gold); margin-right: 8px; }
+
+  .pick { display: block; margin: 0 0 20px; }
+  .pick b { color: var(--ink); }
+
+  .clock-note {
+    border-left: 4px solid var(--gold); background: var(--panel);
+    border-radius: 0 4px 4px 0;
+    padding: 14px 18px 4px; margin: 30px 0; font-style: italic; color: var(--ink-soft);
+  }
+
+  .ranks { margin: 0 0 20px; padding: 0; list-style: none; counter-reset: rk; }
+  .ranks li {
+    counter-increment: rk; position: relative;
+    padding: 8px 0 8px 44px; border-bottom: 1px solid var(--line);
+  }
+  .ranks li::before {
+    content: counter(rk); position: absolute; left: 0; top: 6px;
+    font-family: 'Arial Narrow', Arial, sans-serif; font-weight: 800;
+    font-size: 1.2rem; color: var(--gold); width: 32px; text-align: right;
+  }
+  .ranks b { color: var(--ink); }
+
+  h3 {
+    font-size: 1.15rem; font-weight: 800; margin: 30px 0 8px;
+    padding-bottom: 6px; border-bottom: 1px solid var(--line);
+  }
+  h3 .vs { color: var(--gold); margin: 0 6px; }
+  .series {
+    font-family: system-ui, sans-serif; font-size: 0.74rem; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--ink-soft); margin: -2px 0 12px;
+  }
+  .verdict {
+    display: inline-block; background: var(--chip-bg); color: var(--ink);
+    font-family: system-ui, sans-serif; font-size: 0.82rem; font-weight: 700;
+    padding: 5px 10px; border-radius: 3px; margin: 2px 0 6px;
+  }
+  .verdict b { color: var(--gold-strong); }
+  .foot {
+    margin-top: 50px; padding-top: 14px; border-top: 1px solid var(--line);
+    font-family: system-ui, sans-serif; font-size: 0.78rem; color: var(--ink-soft);
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 0 12px 60px; font-size: 15px; }
+    .masthead { flex-wrap: wrap; row-gap: 2px; padding-top: 18px; }
+    h1 { margin-top: 24px; }
+    .deck { font-size: 1.06rem; }
+  }
+</style>
+</head>
+<body>
+<div id="dspn-article-nav" style="background:#0b0d12;border-bottom:3px solid #e02b20;font-family:Arial,Helvetica,sans-serif"><div style="max-width:1120px;margin:0 auto;padding:8px 14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><a href="/" style="background:#000;color:#fff;font-weight:900;font-style:italic;font-size:1rem;letter-spacing:1px;padding:3px 11px;text-decoration:none;border-bottom:3px solid #f2b024;margin-right:8px">DSPN</a><a href="/" style="color:#f2f3f6;text-decoration:none;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:6px 10px">Home</a><a href="/annual" style="color:#f2f3f6;text-decoration:none;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:6px 10px">The Annual</a><a href="/draft-central" style="color:#f2f3f6;text-decoration:none;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:6px 10px">Draft Central</a><a href="/live" style="color:#f2b024;text-decoration:none;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:6px 10px">&#9679; Live</a></div></div>
+
+
+<div class="wrap">
+  <div class="masthead">
+    <span class="brand">FamilyFootball <em>Insider</em></span>
+    <span class="date">Week 15 Projection &middot; December 2026</span>
+  </div>
+  <h1>The Playoffs Started Thursday: <span class="kick">The Desk Has a Projection and a Head Start</span></h1>
+  <p class="deck">Six teams are in, two have the week off, and three games are already final. This projection was taken at 1:03 p.m. Sunday, with every remaining player still at zero. It has jgirsby over mmcatee01, ITouchd0wnThere over divinethought, and the desk losing the consolation bracket.</p>
+  <div class="byline">By <b>The Insider Desk</b> &middot; Rosters, lineups, scores and injury tags as of Sunday, Dec. 20, 1:03 p.m. &middot; Projections: FantasyPros, Week 15 PPR</div>
+
+  <p>A preview is normally filed before the games. This one is a projection, and the desk will explain the difference. Los Angeles and San Francisco played Thursday, and Philadelphia&ndash;Seattle and Buffalo&ndash;Chicago played Saturday, so those players have real scores and the desk used them. Everyone else gets a projection. Add the two and you have the numbers below. Because the desk has already seen part of the test, these picks do not count. The record stays 33&ndash;22.</p>
+
+  <h2><span class="tag">///</span>The Playoffs</h2>
+
+  <h3>mmcatee01 (8&ndash;6, No. 4) <span class="vs">vs</span> jgirsby (7&ndash;7, No. 5)</h3>
+  <div class="series">Series: mmcatee01 leads 4&ndash;3 &middot; Last meeting mmcatee01 127.52&ndash;122.78, Week 14 of 2026</div>
+  <p>Six days after two kickers settled this matchup, here it is again. mmcatee01 has four players finished and 49.70 points: Luther Burden 21.20, George Kittle 13.80, Zach Charbonnet 7.70 and the Seattle defense 7.00. Five players are left, worth a projected 79.7. Joe Burrow is back in (22.8) and Patrick Mahomes is back on the bench (18.0), after one week apart. But the real news is at kicker. Brandon Aubrey, the league's only article of faith, is off his bye and, at press time, on the bench (8.1). Matt Gay, the $0 substitute, starts (7.5). The desk has covered this belief system since Week 2 and did not expect to report a schism in the playoffs.</p>
+  <p>jgirsby has two players finished and 45.08 points, with Brock Purdy at 28.58 and D'Andre Swift at 16.50. That leaves seven players and a projected 93.7, led by Carnell Tate (16.9) and Chase Brown (16.0), who starts this week after scoring 21.00 on the bench in the last one. Three of the nine starters arrived Wednesday morning: Sean Tucker ($5, 13.8), Jason Sanders ($0, 9.3) and the Green Bay defense ($0, 7.8). The FAAB is gone, all $100 of it. On the pregame projections alone, mmcatee01 led by 3.4. Then Purdy played.</p>
+  <span class="verdict">Desk projection: <b>jgirsby 138.8</b>, mmcatee01 129.4. The winner plays jsdivine.</span>
+
+  <h3>ITouchd0wnThere (8&ndash;6, No. 3) <span class="vs">vs</span> divinethought (7&ndash;7, No. 6)</h3>
+  <div class="series">Series: ITouchd0wnThere leads 5&ndash;2 &middot; Last meeting ITouchd0wnThere 114.80&ndash;84.22, Week 6 of 2026</div>
+  <p>Caleb Williams threw for 391 yards Saturday night and scored 34.54. Kyle Monangai added 12.90, and the San Francisco defense, a $1 claim on Wednesday, scored 10.00 on Thursday. That is 57.44 points from three players, 22.6 more than projected. Six are left for a projected 89.3, with Justin Jefferson (19.2) tonight and Trey McBride (16.8) back from his bye. ITouchd0wnThere lost the last two Finals. The silver shelf has room for one more, and the desk is told that is not the goal.</p>
+  <p>divinethought is here because Dawnieo lost, and has changed quarterbacks for the occasion. Matthew Stafford, claimed for $0 on Thursday, starts (17.8) over Jared Goff (15.3). Jason Myers kicked for 15.00 on Saturday, and the other eight starters are still to play, for a projected 113.3. Bijan Robinson leads them (18.8). Jordan Mason, the $65 running back, projects for 9.5 and is on the bench for the third straight week. These two also met in December of 2023 and 2024. ITouchd0wnThere won both, by 67.26 and 30.34.</p>
+  <span class="verdict">Desk projection: <b>ITouchd0wnThere 146.7</b>, divinethought 128.3. The winner plays BrennaLynne.</span>
+
+  <h2><span class="tag">///</span>The Byes</h2>
+  <p><b>jsdivine (9&ndash;5, No. 1).</b> Josh Allen threw four touchdowns Saturday night and scored 40.54. It counts for nothing. jsdivine has no opponent this week, and the desk believes this is the most expensive rest day of the season.</p>
+  <p><b>BrennaLynne (8&ndash;6, No. 2).</b> The team that scored 165.04, 73.42 and 172.26 in consecutive weeks gets a week to think about which one to be. There is one piece of real business. Tucker Kraft's season ended in Week 14 and Dallas Goedert is out, so this roster needs a tight end before Week 16. It has $78 of FAAB to find one, more than any other team left in the bracket except mmcatee01, who has $100 and has never been tempted.</p>
+
+  <h2><span class="tag">///</span>The Consolation Bracket</h2>
+
+  <h3>sammyyy29 (4&ndash;10) <span class="vs">vs</span> Dawnieo (7&ndash;7)</h3>
+  <div class="series">Series: sammyyy29 leads 6&ndash;3 &middot; Last meeting sammyyy29 127.04&ndash;103.80, Week 14 of 2026</div>
+  <p>The team that ended Dawnieo's season now plays Dawnieo again, for the avoidance of doubt. Khalil Shakir scored 25.00 on Saturday and Rome Odunze 15.20. Both files have been reorganized. Bryce Young starts at quarterback (18.7) over Kirk Cousins (16.0), and Isaiah Likely starts at tight end (12.7) over T.J. Hockenson, questionable at press time (11.3). The projections agree with both moves. Last week the same two choices went the other way and cost 41.44. Seven players are left, for a projected 78.9.</p>
+  <p>DJ Moore scored 29.30 on Saturday, and the Chicago defense 4.00. Jahmyr Gibbs is back from his ankle injury and plays tonight (22.8). Bo Nix starts (17.5), with Trevor Lawrence out. Tony Pollard projects for 18.8. Seven players are left, for a projected 96.2. At 129.5, this lineup projects to beat two of the four teams playing for the title today.</p>
+  <span class="verdict">Desk projection: <b>Dawnieo 129.5</b>, sammyyy29 119.1.</span>
+
+  <h3>alyssagenther (7&ndash;7) <span class="vs">vs</span> D1LLIGAF (5&ndash;9)</h3>
+  <div class="series">Series: alyssagenther leads 5&ndash;1 &middot; Last meeting alyssagenther 103.60&ndash;96.46, Week 14 of 2026</div>
+  <p>The defending champion opens the consolation bracket with 48.94 points already in. Christian McCaffrey scored 28.20 on Thursday. Sam Darnold scored 20.74 on Saturday, and he was in the lineup for it, which is new. His last two weeks were 6.28 as a starter and 39.36 on the bench. Seven players are left for a projected 89.7, led by Amon-Ra St. Brown tonight (17.5).</p>
+  <p>Disclosure: the desk's own franchise. DeVonta Smith scored 19.90 on Saturday. Dalton Kincaid scored 1.60. The desk benched Kincaid in Week 13, when he scored 14.10, and the desk is no longer certain which of them is doing this on purpose. Seven players are left for a projected 102.2, with Ja'Marr Chase (21.0) today and Kenneth Walker III (21.0) on Monday night. On the pregame projections alone, the desk led by 0.5. It was a nice Wednesday.</p>
+  <span class="verdict">Desk projection: <b>alyssagenther 138.6</b>, D1LLIGAF 123.7. The desk is picking against itself again, and has checked, and the picks still do not count.</span>
+
+  <h2><span class="tag">///</span>The Week 15 Ledger</h2>
+  <p>Five lines for the group chat, all of them checkable:</p>
+  <ul class="ranks">
+    <li><b>146.7</b> &mdash; ITouchd0wnThere, the highest projected total of anyone with an opponent.</li>
+    <li><b>40.54</b> &mdash; Josh Allen's score on jsdivine's bye, the highest by any player so far this week and worth nothing.</li>
+    <li><b>$65</b> &mdash; Jordan Mason's price. Starts for divinethought: zero, in three weeks.</li>
+    <li><b>2</b> &mdash; Finals ITouchd0wnThere has reached in the last two years. Also the number lost.</li>
+    <li><b>1.74</b> &mdash; the points between ITouchd0wnThere and mmcatee01 for the third seed, over fourteen weeks. One drew divinethought. The other drew jgirsby.</li>
+  </ul>
+
+  <div class="clock-note">Projection taken Sunday at 1:03 p.m., with the early games just kicking off. Still to come: Detroit at Minnesota tonight, and New England at Kansas City on Monday night. Players finished by Saturday are counted at their actual scores. Week 16 is the semifinals, and Week 17 is the Finals.</div>
+
+  <p>The desk will not be taking questions. It has missed two previews and three recaps, and it would like everyone to look at the bracket instead.</p>
+
+  <div class="foot">FamilyFootball Insider &middot; Week 15 Projection 2026 &middot; divinesleeper.com</div>
+</div>
+</body>
+</html>
